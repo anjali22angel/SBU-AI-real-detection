@@ -1,240 +1,583 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI vs. Real Media Detector</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #1e293b;
-      --border: #334155;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --real: #10b981;
-      --ai: #ef4444;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI vs Real Media Detector</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: #050b1b;
+    color: white;
+    overflow-x: hidden;
+}
+
+/* Navigation */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    background: rgba(10, 20, 45, 0.9);
+    border-bottom: 1px solid #172c50;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+    color: #54b8ff;
+}
+
+nav a {
+    color: #dceaff;
+    text-decoration: none;
+    margin-left: 25px;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #54b8ff;
+}
+
+/* Hero Section */
+.hero {
+    text-align: center;
+    padding: 90px 20px 45px;
+    background:
+    radial-gradient(circle at 50% 30%, #173c75 0%, #09152e 45%, #050b1b 80%);
+}
+
+.tag {
+    display: inline-block;
+    padding: 8px 18px;
+    border: 1px solid #348bff;
+    border-radius: 30px;
+    color: #6ec5ff;
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: clamp(35px, 6vw, 58px);
+    font-weight: 800;
+    margin-bottom: 20px;
+}
+
+h1 span {
+    color: #52b7ff;
+}
+
+.hero p {
+    color: #b7c9e8;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+/* Main Upload Area */
+.container {
+    max-width: 850px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.upload-box {
+    background: linear-gradient(145deg, #132b50, #0a1730);
+    border: 1px solid #327bd1;
+    border-radius: 22px;
+    padding: 45px 25px;
+    text-align: center;
+    box-shadow: 0 0 35px rgba(36, 130, 255, 0.15);
+}
+
+.drop-area {
+    border: 2px dashed #4d91dc;
+    border-radius: 16px;
+    padding: 55px 15px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.drop-area:hover,
+.drop-area.dragover {
+    background: rgba(42, 125, 220, 0.15);
+    border-color: #6bcaff;
+}
+
+.upload-icon {
+    font-size: 55px;
+    margin-bottom: 15px;
+}
+
+.drop-area h2 {
+    font-size: 23px;
+    margin-bottom: 12px;
+}
+
+.drop-area p {
+    color: #a8c4e8;
+    font-size: 14px;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+.preview {
+    margin-top: 25px;
+}
+
+.preview img,
+.preview video {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 12px;
+}
+
+.file-info {
+    margin-top: 12px;
+    color: #9ecfff;
+    font-size: 14px;
+}
+
+.btn {
+    background: linear-gradient(90deg, #1678ff, #36b9ff);
+    color: white;
+    border: none;
+    padding: 14px 35px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 25px;
+    transition: 0.3s;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 20px #238cff;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Results */
+.result {
+    display: none;
+    margin-top: 25px;
+    padding: 25px;
+    background: #102343;
+    border: 1px solid #367dce;
+    border-radius: 15px;
+    text-align: left;
+}
+
+.result h2 {
+    color: #54b8ff;
+    margin-bottom: 15px;
+}
+
+.result p {
+    margin: 12px 0;
+    color: #d4e5ff;
+    overflow-wrap: anywhere;
+}
+
+.notice {
+    color: #ffd68a !important;
+    background: rgba(255, 190, 60, 0.08);
+    padding: 12px;
+    border-radius: 8px;
+    line-height: 1.6;
+}
+
+/* Features */
+.features {
+    padding: 75px 8%;
+    text-align: center;
+}
+
+.features h2 {
+    font-size: 35px;
+    margin-bottom: 40px;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 22px;
+}
+
+.card {
+    background: linear-gradient(145deg, #122b50, #0b1730);
+    border: 1px solid #234e83;
+    padding: 30px 20px;
+    border-radius: 16px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-7px);
+    border-color: #52b7ff;
+}
+
+.card .icon {
+    font-size: 38px;
+    margin-bottom: 15px;
+}
+
+.card h3 {
+    margin-bottom: 12px;
+    color: #65c1ff;
+}
+
+.card p {
+    color: #b3c7e5;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* How it works */
+.how {
+    padding: 60px 8%;
+    text-align: center;
+    background: #09152c;
+}
+
+.how h2 {
+    font-size: 32px;
+    margin-bottom: 30px;
+}
+
+.steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+}
+
+.step {
+    padding: 20px;
+}
+
+.number {
+    background: #1678ff;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 15px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.step p {
+    color: #b7c9e8;
+    margin-top: 10px;
+}
+
+/* Footer */
+footer {
+    padding: 30px 15px;
+    text-align: center;
+    color: #819bbd;
+    background: #050b1b;
+    border-top: 1px solid #172c50;
+    font-size: 13px;
+}
+
+@media(max-width: 600px) {
+    nav {
+        padding: 18px 5%;
+        flex-wrap: wrap;
+        gap: 15px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.6; }
-    .container { max-width: 820px; margin: 0 auto; }
-
-    header { text-align: center; margin-bottom: 2rem; }
-    header h1 { font-size: 2.2rem; margin-bottom: 0.4rem; }
-    header p { color: var(--muted); }
-
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem; margin-bottom: 1.5rem; }
-
-    /* Upload Dropzone */
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 2.5rem 1rem;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.2s;
-      background: rgba(15, 23, 42, 0.5);
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
-    .dropzone p { color: var(--muted); margin-top: 0.5rem; font-size: 0.9rem; }
-    input[type="file"] { display: none; }
-
-    /* Preview & Action */
-    .preview-area { display: none; margin-top: 1.5rem; text-align: center; }
-    .preview-area img, .preview-area video {
-      max-width: 100%;
-      max-height: 360px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #000;
+    nav a {
+        margin-left: 10px;
+        font-size: 12px;
     }
 
-    .btn-analyze {
-      margin-top: 1.25rem;
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 0.85rem 2rem;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      transition: 0.2s;
+    .hero {
+        padding-top: 65px;
     }
-    .btn-analyze:hover { background: var(--primary-hover); }
-    .btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    /* Results Panel */
-    .results { display: none; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
-    .verdict-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-    .verdict-badge { padding: 0.35rem 0.9rem; border-radius: 99px; font-weight: 700; font-size: 0.95rem; }
-    .verdict-ai { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
-    .verdict-real { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .upload-box {
+        padding: 20px 12px;
+    }
 
-    /* Probability Bar */
-    .meter-labels { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
-    .meter-track { height: 14px; background: var(--real); border-radius: 99px; overflow: hidden; display: flex; }
-    .meter-fill-ai { height: 100%; background: var(--ai); width: 50%; transition: width 0.6s ease; }
-
-    /* Forensics Breakdown */
-    .signals-list { margin-top: 1.25rem; display: grid; gap: 0.6rem; }
-    .signal-item { background: var(--bg); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; display: flex; justify-content: space-between; }
-    .signal-item span:last-child { color: var(--muted); font-family: monospace; }
-  </style>
+    .drop-area {
+        padding: 40px 10px;
+    }
+}
+</style>
 </head>
+
 <body>
 
+<!-- Navigation -->
+<nav>
+    <div class="logo">✦ AI Detector</div>
+    <div>
+        <a href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#how">How It Works</a>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero" id="home">
+
+    <div class="tag">✦ SMART MEDIA ANALYSIS</div>
+
+    <h1>AI vs. <span>Real Media</span><br>Detector</h1>
+
+    <p>
+        Discover the truth behind digital media.<br>
+        Upload your photo or video for media analysis.
+    </p>
+
+</section>
+
+<!-- Upload Section -->
 <div class="container">
-  <header>
-    <h1>AI vs. Real Media Detector</h1>
-    <p>Upload any photo or video to scan metadata, file signatures, and synthetic artifacts.</p>
-  </header>
 
-  <div class="card">
-    <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-      <h3>Click to Upload or Drag & Drop</h3>
-      <p>Supports JPG, PNG, WEBP, MP4, MOV, and WEBM</p>
-      <input type="file" id="file-input" accept="image/*,video/*" />
-    </div>
+    <div class="upload-box">
 
-    <div class="preview-area" id="preview-area">
-      <img id="img-preview" style="display:none;" alt="Uploaded Preview" />
-      <video id="vid-preview" style="display:none;" controls muted></video>
-      <button class="btn-analyze" id="analyze-btn" onclick="runDetection()">Scan Media for AI Artifacts</button>
-    </div>
+        <div class="drop-area" id="dropArea">
 
-    <div class="results" id="results-panel">
-      <div class="verdict-header">
-        <div>
-          <h3 id="verdict-title">Analysis Complete</h3>
-          <p id="file-meta-summary" style="color: var(--muted); font-size: 0.85rem;"></p>
+            <div class="upload-icon">☁️</div>
+
+            <h2>Upload Your Media</h2>
+
+            <p>
+                Click to upload or drag & drop your file here
+            </p>
+
+            <br>
+
+            <p>Supports JPG, PNG, WEBP, MP4, MOV and WEBM</p>
+
+            <input type="file"
+                   id="fileInput"
+                   accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm">
+
         </div>
-        <span class="verdict-badge" id="verdict-badge">SCANNING</span>
-      </div>
 
-      <div class="meter-labels">
-        <span id="ai-percent-label">AI Probability: 0%</span>
-        <span id="real-percent-label">Real Probability: 0%</span>
-      </div>
-      <div class="meter-track">
-        <div class="meter-fill-ai" id="ai-bar"></div>
-      </div>
+        <div class="preview" id="preview"></div>
 
-      <div class="signals-list" id="signals-list"></div>
+        <button class="btn" id="analyzeBtn" disabled>
+            Analyze Media →
+        </button>
+
+        <div class="result" id="result">
+
+            <h2>📊 Media Analysis</h2>
+
+            <p id="fileName"></p>
+            <p id="fileType"></p>
+            <p id="fileSize"></p>
+
+            <p class="notice">
+                ⚠️ File information has been inspected, but AI-generated
+                or real media has not yet been determined. Connect a
+                trained AI detection model to obtain an actual prediction.
+            </p>
+
+        </div>
+
     </div>
-  </div>
+
 </div>
 
+<!-- Features -->
+<section class="features" id="features">
+
+    <h2>Powerful Features</h2>
+
+    <div class="feature-grid">
+
+        <div class="card">
+            <div class="icon">🧠</div>
+            <h3>AI Detection</h3>
+            <p>Designed to identify AI-generated images and videos using a detection model.</p>
+        </div>
+
+        <div class="card">
+            <div class="icon">🔍</div>
+            <h3>Media Analysis</h3>
+            <p>Inspect file information and prepare media for deeper analysis.</p>
+        </div>
+
+        <div class="card">
+            <div class="icon">🛡️</div>
+            <h3>Digital Safety</h3>
+            <p>Help users investigate suspicious digital content.</p>
+        </div>
+
+        <div class="card">
+            <div class="icon">⚡</div>
+            <h3>Fast Interface</h3>
+            <p>Simple and responsive experience for uploading media.</p>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- How it works -->
+<section class="how" id="how">
+
+    <h2>How It Works</h2>
+
+    <div class="steps">
+
+        <div class="step">
+            <div class="number">1</div>
+            <h3>Upload Media</h3>
+            <p>Select an image or video.</p>
+        </div>
+
+        <div class="step">
+            <div class="number">2</div>
+            <h3>Analyze File</h3>
+            <p>Inspect the file information.</p>
+        </div>
+
+        <div class="step">
+            <div class="number">3</div>
+            <h3>Get Results</h3>
+            <p>Connect a detection model to receive AI or real predictions.</p>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Footer -->
+<footer>
+    <p>© 2026 AI vs. Real Media Detector | All Rights Reserved</p>
+</footer>
+
 <script>
-  const dropzone = document.getElementById('dropzone');
-  const fileInput = document.getElementById('file-input');
-  let currentFile = null;
 
-  // Drag & Drop handlers
-  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone.addEventListener('drop', (e) => {
+const fileInput = document.getElementById("fileInput");
+const dropArea = document.getElementById("dropArea");
+const preview = document.getElementById("preview");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const result = document.getElementById("result");
+
+let selectedFile = null;
+let previewURL = null;
+
+dropArea.addEventListener("click", () => {
+    fileInput.click();
+});
+
+fileInput.addEventListener("change", (e) => {
+    handleFile(e.target.files[0]);
+});
+
+dropArea.addEventListener("dragover", (e) => {
     e.preventDefault();
-    dropzone.classList.remove('dragover');
-    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-  });
+    dropArea.classList.add("dragover");
+});
 
-  fileInput.addEventListener('change', (e) => {
-    if (e.target.files.length) handleFile(e.target.files[0]);
-  });
+dropArea.addEventListener("dragleave", () => {
+    dropArea.classList.remove("dragover");
+});
 
-  function handleFile(file) {
-    currentFile = file;
-    const url = URL.createObjectURL(file);
-    const imgPreview = document.getElementById('img-preview');
-    const vidPreview = document.getElementById('vid-preview');
-    
-    document.getElementById('preview-area').style.display = 'block';
-    document.getElementById('results-panel').style.display = 'none';
+dropArea.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropArea.classList.remove("dragover");
+    handleFile(e.dataTransfer.files[0]);
+});
 
-    if (file.type.startsWith('image/')) {
-      vidPreview.style.display = 'none';
-      imgPreview.src = url;
-      imgPreview.style.display = 'inline-block';
-    } else if (file.type.startsWith('video/')) {
-      imgPreview.style.display = 'none';
-      vidPreview.src = url;
-      vidPreview.style.display = 'inline-block';
+function handleFile(file) {
+
+    if (!file) return;
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "video/mp4",
+        "video/quicktime",
+        "video/webm"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        alert("Please upload a supported image or video.");
+        return;
     }
-  }
 
-  async function runDetection() {
-    if (!currentFile) return;
-    const btn = document.getElementById('analyze-btn');
-    btn.disabled = true;
-    btn.textContent = 'Analyzing Metadata & Pixel Patterns...';
+    if (file.size > 100 * 1024 * 1024) {
+        alert("File must be smaller than 100 MB.");
+        return;
+    }
 
-    // 1. Read raw file bytes to inspect embedded metadata/watermarks (C2PA, EXIF, AI generator tags)
-    const buffer = await currentFile.slice(0, 65536).arrayBuffer();
-    const headerText = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+    selectedFile = file;
 
-    const aiKeywords = ['midjourney', 'dall-e', 'stable diffusion', 'comfyui', 'automatic1111', 'firefly', 'sora', 'runway', 'kling', 'c2pa', 'trainedAlgorithmicMedia'];
-    const cameraKeywords = ['Canon', 'Nikon', 'SONY', 'Apple', 'iPhone', 'Samsung', 'FUJIFILM', 'Exif'];
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+    }
 
-    const foundAiTag = aiKeywords.find(k => headerText.toLowerCase().includes(k.toLowerCase()));
-    const foundCameraTag = cameraKeywords.find(k => headerText.includes(k));
+    previewURL = URL.createObjectURL(file);
 
-    // 2. Calculate heuristic score (Replace this block with a live API call for deep neural detection)
-    let aiScore = 48; // Neutral baseline
-    const signals = [];
+    preview.innerHTML = "";
 
-    if (foundAiTag) {
-      aiScore = 96;
-      signals.push({ label: 'Embedded Generator Signature', value: `Detected "${foundAiTag}"` });
-    } else if (foundCameraTag) {
-      aiScore = 12;
-      signals.push({ label: 'Hardware EXIF Metadata', value: `Camera sensor tag (${foundCameraTag})` });
+    if (file.type.startsWith("image/")) {
+
+        const img = document.createElement("img");
+        img.src = previewURL;
+        img.alt = "Uploaded image preview";
+        preview.appendChild(img);
+
     } else {
-      signals.push({ label: 'Metadata / EXIF Header', value: 'Stripped or missing' });
+
+        const video = document.createElement("video");
+        video.src = previewURL;
+        video.controls = true;
+        preview.appendChild(video);
+
     }
 
-    // Check common AI generation dimensions (e.g., exact multiples of 64/512/1024)
-    if (currentFile.type.startsWith('image/')) {
-      const img = document.getElementById('img-preview');
-      const isStandardAiRes = (img.naturalWidth % 64 === 0 && img.naturalHeight % 64 === 0);
-      if (isStandardAiRes && !foundCameraTag) {
-        aiScore = Math.min(92, aiScore + 28);
-        signals.push({ label: 'Resolution Grid Check', value: `${img.naturalWidth}x${img.naturalHeight} (Divisible by 64)` });
-      } else {
-        signals.push({ label: 'Resolution Grid Check', value: `${img.naturalWidth}x${img.naturalHeight} (Standard aspect)` });
-      }
-    } else {
-      signals.push({ label: 'Temporal Frame Analysis', value: 'Requires backend GPU inference' });
-    }
+    analyzeBtn.disabled = false;
+    result.style.display = "none";
+    document.getElementById("fileName").textContent = "";
+}
 
-    signals.push({ label: 'File Container & Size', value: `${currentFile.type} (${(currentFile.size / 1024 / 1024).toFixed(2)} MB)` });
+analyzeBtn.addEventListener("click", () => {
 
-    /* -------------------------------------------------------------------------
-       PRODUCTION API INTEGRATION HOOK (Sightengine / Hive / Reality Defender)
-       Send `currentFile` to your backend server, which calls a detection API:
-       
-       const formData = new FormData();
-       formData.append('media', currentFile);
-       const res = await fetch('/api/detect-ai', { method: 'POST', body: formData });
-       const data = await res.json();
-       aiScore = Math.round(data.ai_probability * 100);
-    ------------------------------------------------------------------------- */
+    if (!selectedFile) return;
 
-    setTimeout(() => {
-      displayResults(aiScore, signals);
-      btn.disabled = false;
-      btn.textContent = 'Scan Media for AI Artifacts';
-    }, 800);
-  }
+    document.getElementById("fileName").textContent =
+        "File Name: " + selectedFile.name;
 
-  function displayResults(aiScore, signals) {
-    const realScore = 100 - aiScore;
-    const isAI = aiScore >= 50;
+    document.getElementById("fileType").textContent =
+        "File Type: " + selectedFile.type;
 
-    document.getElementById('results-panel').style.display = 'block';
-    document.getElementById('file-meta-summary').textContent = `File: ${currentFile.name}`;
-    
-    const badge = document.getElementById('verdict-badge');
+    document.getElementById("fileSize").textContent =
+        "File Size: " + (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB";
+
+    result.style.display = "block";
+
+    result.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+
+});
+
+</script>
+
+</body>
+</html>
