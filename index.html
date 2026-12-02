@@ -1,37 +1,74 @@
-<div class="result" id="result">
+analyzeBtn.addEventListener("click", async () => {
 
-    <h2>📊 AI Detection Results</h2>
+    if (!selectedFile) return;
 
-    <h3 id="prediction">Analyzing...</h3>
+    const formData = new FormData();
+    formData.append("file", selectedFile);
 
-    <p id="fileName"></p>
-    <p id="fileType"></p>
-    <p id="fileSize"></p>
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Analyzing...";
 
-    <br>
+    result.style.display = "block";
+    document.getElementById("prediction").textContent =
+        "Please wait...";
 
-    <p>🤖 AI Generated Probability</p>
-    <h3 id="aiScore">0%</h3>
+    try {
 
-    <div class="progress">
-        <div id="aiBar"></div>
-    </div>
+        const response = await fetch(
+            "/api/analyze",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
 
-    <br>
+        const data = await response.json();
 
-    <p>📷 Real Media Probability</p>
-    <h3 id="realScore">0%</h3>
+        if (!response.ok) {
+            throw new Error(data.error || "Analysis failed");
+        }
 
-    <div class="progress">
-        <div id="realBar"></div>
-    </div>
+        document.getElementById("prediction").textContent =
+            data.prediction;
 
-    <p id="frames"></p>
+        document.getElementById("fileName").textContent =
+            "File: " + selectedFile.name;
 
-    <p class="notice">
-        Detection results are model estimates, not proof
-        of authenticity. Always verify important media
-        independently.
-    </p>
+        document.getElementById("fileType").textContent =
+            "Type: " + selectedFile.type;
 
-</div>
+        document.getElementById("fileSize").textContent =
+            "Size: " +
+            (selectedFile.size / (1024 * 1024)).toFixed(2) +
+            " MB";
+
+        document.getElementById("aiScore").textContent =
+            data.ai_probability + "%";
+
+        document.getElementById("realScore").textContent =
+            data.real_probability + "%";
+
+        document.getElementById("aiBar").style.width =
+            data.ai_probability + "%";
+
+        document.getElementById("realBar").style.width =
+            data.real_probability + "%";
+
+        document.getElementById("frames").textContent =
+            "Frames analyzed: " + data.frames_analyzed;
+
+    } catch (error) {
+
+        document.getElementById("prediction").textContent =
+            "Analysis Error";
+
+        alert(error.message);
+
+    } finally {
+
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analyze Media →";
+
+    }
+
+});
