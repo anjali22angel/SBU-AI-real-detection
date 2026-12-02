@@ -1,157 +1,135 @@
-zing...</h3>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TruthLens | AI or Real Detector</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+    .container {
+      background: #ffffff;
+      max-width: 500px;
+      width: 100%;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    p.subtitle { color: #6b7280; font-size: 0.95rem; margin-bottom: 24px; }
+    input[type="file"] {
+      display: block;
+      width: 100%;
+      margin-bottom: 16px;
+      padding: 10px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    #status { margin-top: 16px; font-weight: 500; color: #2563eb; }
+    .results { margin-top: 24px; display: grid; gap: 12px; }
+    .card {
+      background: #f8fafc;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .card h3 { font-size: 0.95rem; color: #475569; margin-bottom: 4px; }
+    .card p { font-size: 1.5rem; font-weight: 700; }
+    .note { margin-top: 20px; font-size: 0.8rem; color: #6b7280; }
+    footer { margin-top: 24px; font-size: 0.85rem; color: #9ca3af; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>TruthLens</h1>
+    <p class="subtitle">Upload an image or video to check AI vs. Real probability.</p>
 
-        <p id="resultNote"></p>
+    <input type="file" id="fileInput" accept="image/*,video/*" />
+    <button id="analyzeBtn" onclick="analyzeMedia()">Analyze Media</button>
 
-        <h4>AI Generated Probability</h4>
-        <div class="bar">
-            <div class="fill" id="aiBar"></div>
-        </div>
-        <p id="aiValue">0%</p>
+    <div id="status"></div>
 
-        <br>
-
-        <h4>Real Image / Video Probability</h4>
-        <div class="bar">
-            <div class="fill" id="realBar"></div>
-        </div>
-        <p id="realValue">0%</p>
-
-        <p class="note">
-            Note: Results are estimates from an AI detection model.
-            They are not guaranteed proof of authenticity.
-        </p>
-
+    <div class="results">
+      <div class="card">
+        <h3>AI Generated Probability</h3>
+        <p id="aiProb">0%</p>
+      </div>
+      <div class="card">
+        <h3>Real Image / Video Probability</h3>
+        <p id="realProb">0%</p>
+      </div>
     </div>
 
-</div>
+    <p class="note">
+      Note: Results are estimates from an AI detection model. They are not guaranteed proof of authenticity.
+    </p>
+    <footer>© 2026 TruthLens | AI or Real Detector</footer>
+  </div>
 
-<footer>
-    © 2026 TruthLens | AI or Real Detector
-</footer>
+  <script>
+    // Replace with your live backend URL (e.g., Render or Hugging Face Space)
+    const API_URL = "http://127.0.0";
 
-<script>
+    async function analyzeMedia() {
+      const fileInput = document.getElementById("fileInput");
+      const status = document.getElementById("status");
+      const btn = document.getElementById("analyzeBtn");
 
-const mediaFile = document.getElementById("mediaFile");
-const preview = document.getElementById("preview");
-const analyzeBtn = document.getElementById("analyzeBtn");
-
-let selectedFile = null;
-
-// Select image or video
-mediaFile.addEventListener("change", function() {
-
-    selectedFile = this.files[0];
-
-    preview.innerHTML = "";
-    document.getElementById("result").style.display = "none";
-
-    if (!selectedFile) {
-        analyzeBtn.disabled = true;
+      if (!fileInput.files.length) {
+        status.style.color = "#dc2626";
+        status.textContent = "Please select an image or video first.";
         return;
-    }
+      }
 
-    const url = URL.createObjectURL(selectedFile);
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
 
-    if (selectedFile.type.startsWith("image/")) {
+      btn.disabled = true;
+      status.style.color = "#2563eb";
+      status.textContent = "Analyzing...";
 
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = "Uploaded image";
-        preview.appendChild(img);
-
-    } else if (selectedFile.type.startsWith("video/")) {
-
-        const video = document.createElement("video");
-        video.src = url;
-        video.controls = true;
-        preview.appendChild(video);
-
-    } else {
-
-        alert("Please select a valid image or video.");
-        selectedFile = null;
-        analyzeBtn.disabled = true;
-        return;
-    }
-
-    analyzeBtn.disabled = false;
-
-});
-
-// Send file to Python backend
-async function analyzeMedia() {
-
-    if (!selectedFile) {
-        alert("Please upload an image or video.");
-        return;
-    }
-
-    analyzeBtn.disabled = true;
-    analyzeBtn.innerText = "Analyzing...";
-
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-
-    try {
-
-        const response = await fetch("/api/detect", {
-            method: "POST",
-            body: formData
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          body: formData
         });
 
-        const data = await response.json();
-
         if (!response.ok) {
-            throw new Error(data.error || "Detection failed.");
+          throw new Error(`Server error: ${response.status}`);
         }
 
-        showResult(data);
-
-    } catch (error) {
-
-        alert(error.message || "Unable to connect to server.");
-
-    } finally {
-
-        analyzeBtn.disabled = false;
-        analyzeBtn.innerText = "Analyze Media";
-
+        const data = await response.json();
+        document.getElementById("aiProb").textContent = `${data.ai_probability}%`;
+        document.getElementById("realProb").textContent = `${data.real_probability}%`;
+        status.style.color = "#16a34a";
+        status.textContent = "Analysis complete!";
+      } catch (error) {
+        console.error(error);
+        status.style.color = "#dc2626";
+        status.textContent = "Failed to connect to backend. Check console (F12).";
+      } finally {
+        btn.disabled = false;
+      }
     }
-
-}
-
-// Display actual backend results
-function showResult(data) {
-
-    document.getElementById("result").style.display = "block";
-
-    document.getElementById("verdict").innerText =
-        data.verdict;
-
-    document.getElementById("resultNote").innerText =
-        data.verdict === "Uncertain"
-        ? "The model could not make a confident prediction."
-        : "Detection completed successfully.";
-
-    document.getElementById("aiValue").innerText =
-        data.ai_probability + "%";
-
-    document.getElementById("realValue").innerText =
-        data.real_probability + "%";
-
-    document.getElementById("aiBar").style.width =
-        data.ai_probability + "%";
-
-    document.getElementById("realBar").style.width =
-        data.real_probability + "%";
-
-    document.getElementById("result").scrollIntoView({
-        behavior: "smooth"
-    });
-
-}
-
-</script>
-
+  </script>
 </body>
 </html>
