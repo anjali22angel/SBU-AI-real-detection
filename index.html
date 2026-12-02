@@ -1,199 +1,37 @@
-from flask import Flask, request, jsonify, send_from_directory
-from flask_cors import CORS
-from transformers import pipeline
-from PIL import Image
-import cv2
-import os
-import tempfile
+<div class="result" id="result">
 
-app = Flask(__name__)
-CORS(app)
+    <h2>📊 AI Detection Results</h2>
 
-app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
+    <h3 id="prediction">Analyzing...</h3>
 
-# AI detection model
-MODEL_NAME = "capcheck/ai-image-detection"
+    <p id="fileName"></p>
+    <p id="fileType"></p>
+    <p id="fileSize"></p>
 
-print("Loading AI detection model...")
+    <br>
 
-detector = pipeline(
-    "image-classification",
-    model=MODEL_NAME
-)
+    <p>🤖 AI Generated Probability</p>
+    <h3 id="aiScore">0%</h3>
 
-print("AI detection model loaded successfully!")
+    <div class="progress">
+        <div id="aiBar"></div>
+    </div>
 
+    <br>
 
-@app.route("/")
-def home():
-    return send_from_directory(".", "index.html")
+    <p>📷 Real Media Probability</p>
+    <h3 id="realScore">0%</h3>
 
+    <div class="progress">
+        <div id="realBar"></div>
+    </div>
 
-def detect_image(image):
-    results = detector(image)
+    <p id="frames"></p>
 
-    scores = {
-        item["label"].lower(): float(item["score"])
-        for item in results
-    }
+    <p class="notice">
+        Detection results are model estimates, not proof
+        of authenticity. Always verify important media
+        independently.
+    </p>
 
-    fake_score = scores.get("fake", 0.0)
-    real_score = scores.get("real", 0.0)
-
-    total = fake_score + real_score
-
-    if total == 0:
-        raise ValueError("Model did not return Real/Fake labels")
-
-    fake_score = fake_score / total
-    real_score = real_score / total
-
-    if fake_score >= 0.5:
-        prediction = "AI Generated"
-    else:
-        prediction = "Likely Real"
-
-    return {
-        "prediction": prediction,
-        "ai_probability": round(fake_score * 100, 2),
-        "real_probability": round(real_score * 100, 2)
-    }
-
-
-@app.route("/api/analyze", methods=["POST"])
-def analyze():
-
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded"}), 400
-
-    file = request.files["file"]
-
-    if not file.filename:
-        return jsonify({"error": "Please select a file"}), 400
-
-    filename = file.filename.lower()
-
-    allowed_images = (".jpg", ".jpeg", ".png", ".webp")
-    allowed_videos = (".mp4", ".mov", ".webm")
-
-    if not filename.endswith(allowed_images + allowed_videos):
-        return jsonify({"error": "Unsupported file format"}), 400
-
-    temp_path = None
-
-    try:
-        suffix = os.path.splitext(filename)[1]
-
-        with tempfile.NamedTemporaryFile(
-            delete=False, suffix=suffix
-        ) as temp:
-            file.save(temp)
-            temp_path = temp.name
-
-        # IMAGE DETECTION
-        if filename.endswith(allowed_images):
-
-            image = Image.open(temp_path).convert("RGB")
-
-            if image.width < 32 or image.height < 32:
-                return jsonify({"error": "Image is too small"}), 400
-
-            result = detect_image(image)
-
-            result["media_type"] = "Image"
-            result["frames_analyzed"] = 1
-
-            return jsonify(result)
-
-        # VIDEO DETECTION
-        if filename.endswith(allowed_videos):
-
-            video = cv2.VideoCapture(temp_path)
-
-            if not video.isOpened():
-                return jsonify({"error": "Cannot open video"}), 400
-
-            total_frames = int(
-                video.get(cv2.CAP_PROP_FRAME_COUNT)
-            )
-
-            if total_frames <= 0:
-                video.release()
-                return jsonify({"error": "Invalid video"}), 400
-
-            # Analyze up to 8 evenly spaced frames
-            sample_count = min(8, total_frames)
-
-            positions = [
-                int(i * (total_frames - 1) /
-                    max(sample_count - 1, 1))
-                for i in range(sample_count)
-            ]
-
-            ai_scores = []
-            real_scores = []
-
-            for position in positions:
-
-                video.set(cv2.CAP_PROP_POS_FRAMES, position)
-
-                success, frame = video.read()
-
-                if not success:
-                    continue
-
-                frame = cv2.cvtColor(
-                    frame, cv2.COLOR_BGR2RGB
-                )
-
-                image = Image.fromarray(frame)
-
-                result = detect_image(image)
-
-                ai_scores.append(result["ai_probability"])
-                real_scores.append(result["real_probability"])
-
-            video.release()
-
-            if not ai_scores:
-                return jsonify({
-                    "error": "Could not analyze video frames"
-                }), 400
-
-            ai_probability = sum(ai_scores) / len(ai_scores)
-            real_probability = sum(real_scores) / len(real_scores)
-
-            prediction = (
-                "AI Generated"
-                if ai_probability >= 50
-                else "Likely Real"
-            )
-
-            return jsonify({
-                "prediction": prediction,
-                "ai_probability": round(ai_probability, 2),
-                "real_probability": round(real_probability, 2),
-                "media_type": "Video",
-                "frames_analyzed": len(ai_scores)
-            })
-
-    except Exception as e:
-
-        print("Detection error:", str(e))
-
-        return jsonify({
-            "error": "Analysis failed. Check model and server."
-        }), 500
-
-    finally:
-
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
-
-
-if __name__ == "__main__":
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=False
-    )
+</div>
