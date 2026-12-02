@@ -1,583 +1,199 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI vs Real Media Detector</title>
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
+from transformers import pipeline
+from PIL import Image
+import cv2
+import os
+import tempfile
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', sans-serif;
-}
+app = Flask(__name__)
+CORS(app)
 
-body {
-    background: #050b1b;
-    color: white;
-    overflow-x: hidden;
-}
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 
-/* Navigation */
-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 22px 8%;
-    background: rgba(10, 20, 45, 0.9);
-    border-bottom: 1px solid #172c50;
-}
+# AI detection model
+MODEL_NAME = "capcheck/ai-image-detection"
 
-.logo {
-    font-size: 22px;
-    font-weight: bold;
-    color: #54b8ff;
-}
+print("Loading AI detection model...")
 
-nav a {
-    color: #dceaff;
-    text-decoration: none;
-    margin-left: 25px;
-    font-size: 14px;
-}
+detector = pipeline(
+    "image-classification",
+    model=MODEL_NAME
+)
 
-nav a:hover {
-    color: #54b8ff;
-}
+print("AI detection model loaded successfully!")
 
-/* Hero Section */
-.hero {
-    text-align: center;
-    padding: 90px 20px 45px;
-    background:
-    radial-gradient(circle at 50% 30%, #173c75 0%, #09152e 45%, #050b1b 80%);
-}
 
-.tag {
-    display: inline-block;
-    padding: 8px 18px;
-    border: 1px solid #348bff;
-    border-radius: 30px;
-    color: #6ec5ff;
-    font-size: 13px;
-    margin-bottom: 25px;
-}
+@app.route("/")
+def home():
+    return send_from_directory(".", "index.html")
 
-h1 {
-    font-size: clamp(35px, 6vw, 58px);
-    font-weight: 800;
-    margin-bottom: 20px;
-}
 
-h1 span {
-    color: #52b7ff;
-}
+def detect_image(image):
+    results = detector(image)
 
-.hero p {
-    color: #b7c9e8;
-    font-size: 17px;
-    line-height: 1.7;
-}
-
-/* Main Upload Area */
-.container {
-    max-width: 850px;
-    margin: 40px auto;
-    padding: 0 20px;
-}
-
-.upload-box {
-    background: linear-gradient(145deg, #132b50, #0a1730);
-    border: 1px solid #327bd1;
-    border-radius: 22px;
-    padding: 45px 25px;
-    text-align: center;
-    box-shadow: 0 0 35px rgba(36, 130, 255, 0.15);
-}
-
-.drop-area {
-    border: 2px dashed #4d91dc;
-    border-radius: 16px;
-    padding: 55px 15px;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.drop-area:hover,
-.drop-area.dragover {
-    background: rgba(42, 125, 220, 0.15);
-    border-color: #6bcaff;
-}
-
-.upload-icon {
-    font-size: 55px;
-    margin-bottom: 15px;
-}
-
-.drop-area h2 {
-    font-size: 23px;
-    margin-bottom: 12px;
-}
-
-.drop-area p {
-    color: #a8c4e8;
-    font-size: 14px;
-}
-
-input[type="file"] {
-    display: none;
-}
-
-.preview {
-    margin-top: 25px;
-}
-
-.preview img,
-.preview video {
-    max-width: 100%;
-    max-height: 300px;
-    border-radius: 12px;
-}
-
-.file-info {
-    margin-top: 12px;
-    color: #9ecfff;
-    font-size: 14px;
-}
-
-.btn {
-    background: linear-gradient(90deg, #1678ff, #36b9ff);
-    color: white;
-    border: none;
-    padding: 14px 35px;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    margin-top: 25px;
-    transition: 0.3s;
-}
-
-.btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 0 20px #238cff;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Results */
-.result {
-    display: none;
-    margin-top: 25px;
-    padding: 25px;
-    background: #102343;
-    border: 1px solid #367dce;
-    border-radius: 15px;
-    text-align: left;
-}
-
-.result h2 {
-    color: #54b8ff;
-    margin-bottom: 15px;
-}
-
-.result p {
-    margin: 12px 0;
-    color: #d4e5ff;
-    overflow-wrap: anywhere;
-}
-
-.notice {
-    color: #ffd68a !important;
-    background: rgba(255, 190, 60, 0.08);
-    padding: 12px;
-    border-radius: 8px;
-    line-height: 1.6;
-}
-
-/* Features */
-.features {
-    padding: 75px 8%;
-    text-align: center;
-}
-
-.features h2 {
-    font-size: 35px;
-    margin-bottom: 40px;
-}
-
-.feature-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 22px;
-}
-
-.card {
-    background: linear-gradient(145deg, #122b50, #0b1730);
-    border: 1px solid #234e83;
-    padding: 30px 20px;
-    border-radius: 16px;
-    transition: 0.3s;
-}
-
-.card:hover {
-    transform: translateY(-7px);
-    border-color: #52b7ff;
-}
-
-.card .icon {
-    font-size: 38px;
-    margin-bottom: 15px;
-}
-
-.card h3 {
-    margin-bottom: 12px;
-    color: #65c1ff;
-}
-
-.card p {
-    color: #b3c7e5;
-    line-height: 1.6;
-    font-size: 14px;
-}
-
-/* How it works */
-.how {
-    padding: 60px 8%;
-    text-align: center;
-    background: #09152c;
-}
-
-.how h2 {
-    font-size: 32px;
-    margin-bottom: 30px;
-}
-
-.steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 20px;
-}
-
-.step {
-    padding: 20px;
-}
-
-.number {
-    background: #1678ff;
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    margin: 0 auto 15px;
-    font-size: 20px;
-    font-weight: bold;
-}
-
-.step p {
-    color: #b7c9e8;
-    margin-top: 10px;
-}
-
-/* Footer */
-footer {
-    padding: 30px 15px;
-    text-align: center;
-    color: #819bbd;
-    background: #050b1b;
-    border-top: 1px solid #172c50;
-    font-size: 13px;
-}
-
-@media(max-width: 600px) {
-    nav {
-        padding: 18px 5%;
-        flex-wrap: wrap;
-        gap: 15px;
+    scores = {
+        item["label"].lower(): float(item["score"])
+        for item in results
     }
 
-    nav a {
-        margin-left: 10px;
-        font-size: 12px;
+    fake_score = scores.get("fake", 0.0)
+    real_score = scores.get("real", 0.0)
+
+    total = fake_score + real_score
+
+    if total == 0:
+        raise ValueError("Model did not return Real/Fake labels")
+
+    fake_score = fake_score / total
+    real_score = real_score / total
+
+    if fake_score >= 0.5:
+        prediction = "AI Generated"
+    else:
+        prediction = "Likely Real"
+
+    return {
+        "prediction": prediction,
+        "ai_probability": round(fake_score * 100, 2),
+        "real_probability": round(real_score * 100, 2)
     }
 
-    .hero {
-        padding-top: 65px;
-    }
 
-    .upload-box {
-        padding: 20px 12px;
-    }
+@app.route("/api/analyze", methods=["POST"])
+def analyze():
 
-    .drop-area {
-        padding: 40px 10px;
-    }
-}
-</style>
-</head>
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
 
-<body>
+    file = request.files["file"]
 
-<!-- Navigation -->
-<nav>
-    <div class="logo">✦ AI Detector</div>
-    <div>
-        <a href="#home">Home</a>
-        <a href="#features">Features</a>
-        <a href="#how">How It Works</a>
-    </div>
-</nav>
+    if not file.filename:
+        return jsonify({"error": "Please select a file"}), 400
 
-<!-- Hero -->
-<section class="hero" id="home">
+    filename = file.filename.lower()
 
-    <div class="tag">✦ SMART MEDIA ANALYSIS</div>
+    allowed_images = (".jpg", ".jpeg", ".png", ".webp")
+    allowed_videos = (".mp4", ".mov", ".webm")
 
-    <h1>AI vs. <span>Real Media</span><br>Detector</h1>
+    if not filename.endswith(allowed_images + allowed_videos):
+        return jsonify({"error": "Unsupported file format"}), 400
 
-    <p>
-        Discover the truth behind digital media.<br>
-        Upload your photo or video for media analysis.
-    </p>
+    temp_path = None
 
-</section>
+    try:
+        suffix = os.path.splitext(filename)[1]
 
-<!-- Upload Section -->
-<div class="container">
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=suffix
+        ) as temp:
+            file.save(temp)
+            temp_path = temp.name
 
-    <div class="upload-box">
+        # IMAGE DETECTION
+        if filename.endswith(allowed_images):
 
-        <div class="drop-area" id="dropArea">
+            image = Image.open(temp_path).convert("RGB")
 
-            <div class="upload-icon">☁️</div>
+            if image.width < 32 or image.height < 32:
+                return jsonify({"error": "Image is too small"}), 400
 
-            <h2>Upload Your Media</h2>
+            result = detect_image(image)
 
-            <p>
-                Click to upload or drag & drop your file here
-            </p>
+            result["media_type"] = "Image"
+            result["frames_analyzed"] = 1
 
-            <br>
+            return jsonify(result)
 
-            <p>Supports JPG, PNG, WEBP, MP4, MOV and WEBM</p>
+        # VIDEO DETECTION
+        if filename.endswith(allowed_videos):
 
-            <input type="file"
-                   id="fileInput"
-                   accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm">
+            video = cv2.VideoCapture(temp_path)
 
-        </div>
+            if not video.isOpened():
+                return jsonify({"error": "Cannot open video"}), 400
 
-        <div class="preview" id="preview"></div>
+            total_frames = int(
+                video.get(cv2.CAP_PROP_FRAME_COUNT)
+            )
 
-        <button class="btn" id="analyzeBtn" disabled>
-            Analyze Media →
-        </button>
+            if total_frames <= 0:
+                video.release()
+                return jsonify({"error": "Invalid video"}), 400
 
-        <div class="result" id="result">
+            # Analyze up to 8 evenly spaced frames
+            sample_count = min(8, total_frames)
 
-            <h2>📊 Media Analysis</h2>
+            positions = [
+                int(i * (total_frames - 1) /
+                    max(sample_count - 1, 1))
+                for i in range(sample_count)
+            ]
 
-            <p id="fileName"></p>
-            <p id="fileType"></p>
-            <p id="fileSize"></p>
+            ai_scores = []
+            real_scores = []
 
-            <p class="notice">
-                ⚠️ File information has been inspected, but AI-generated
-                or real media has not yet been determined. Connect a
-                trained AI detection model to obtain an actual prediction.
-            </p>
+            for position in positions:
 
-        </div>
+                video.set(cv2.CAP_PROP_POS_FRAMES, position)
 
-    </div>
+                success, frame = video.read()
 
-</div>
+                if not success:
+                    continue
 
-<!-- Features -->
-<section class="features" id="features">
+                frame = cv2.cvtColor(
+                    frame, cv2.COLOR_BGR2RGB
+                )
 
-    <h2>Powerful Features</h2>
+                image = Image.fromarray(frame)
 
-    <div class="feature-grid">
+                result = detect_image(image)
 
-        <div class="card">
-            <div class="icon">🧠</div>
-            <h3>AI Detection</h3>
-            <p>Designed to identify AI-generated images and videos using a detection model.</p>
-        </div>
-
-        <div class="card">
-            <div class="icon">🔍</div>
-            <h3>Media Analysis</h3>
-            <p>Inspect file information and prepare media for deeper analysis.</p>
-        </div>
-
-        <div class="card">
-            <div class="icon">🛡️</div>
-            <h3>Digital Safety</h3>
-            <p>Help users investigate suspicious digital content.</p>
-        </div>
-
-        <div class="card">
-            <div class="icon">⚡</div>
-            <h3>Fast Interface</h3>
-            <p>Simple and responsive experience for uploading media.</p>
-        </div>
-
-    </div>
-
-</section>
-
-<!-- How it works -->
-<section class="how" id="how">
-
-    <h2>How It Works</h2>
+                ai_scores.append(result["ai_probability"])
+                real_scores.append(result["real_probability"])
 
-    <div class="steps">
-
-        <div class="step">
-            <div class="number">1</div>
-            <h3>Upload Media</h3>
-            <p>Select an image or video.</p>
-        </div>
+            video.release()
 
-        <div class="step">
-            <div class="number">2</div>
-            <h3>Analyze File</h3>
-            <p>Inspect the file information.</p>
-        </div>
+            if not ai_scores:
+                return jsonify({
+                    "error": "Could not analyze video frames"
+                }), 400
 
-        <div class="step">
-            <div class="number">3</div>
-            <h3>Get Results</h3>
-            <p>Connect a detection model to receive AI or real predictions.</p>
-        </div>
+            ai_probability = sum(ai_scores) / len(ai_scores)
+            real_probability = sum(real_scores) / len(real_scores)
 
-    </div>
+            prediction = (
+                "AI Generated"
+                if ai_probability >= 50
+                else "Likely Real"
+            )
 
-</section>
+            return jsonify({
+                "prediction": prediction,
+                "ai_probability": round(ai_probability, 2),
+                "real_probability": round(real_probability, 2),
+                "media_type": "Video",
+                "frames_analyzed": len(ai_scores)
+            })
 
-<!-- Footer -->
-<footer>
-    <p>© 2026 AI vs. Real Media Detector | All Rights Reserved</p>
-</footer>
+    except Exception as e:
 
-<script>
+        print("Detection error:", str(e))
 
-const fileInput = document.getElementById("fileInput");
-const dropArea = document.getElementById("dropArea");
-const preview = document.getElementById("preview");
-const analyzeBtn = document.getElementById("analyzeBtn");
-const result = document.getElementById("result");
+        return jsonify({
+            "error": "Analysis failed. Check model and server."
+        }), 500
 
-let selectedFile = null;
-let previewURL = null;
+    finally:
 
-dropArea.addEventListener("click", () => {
-    fileInput.click();
-});
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
 
-fileInput.addEventListener("change", (e) => {
-    handleFile(e.target.files[0]);
-});
 
-dropArea.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropArea.classList.add("dragover");
-});
-
-dropArea.addEventListener("dragleave", () => {
-    dropArea.classList.remove("dragover");
-});
-
-dropArea.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropArea.classList.remove("dragover");
-    handleFile(e.dataTransfer.files[0]);
-});
-
-function handleFile(file) {
-
-    if (!file) return;
-
-    const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "video/mp4",
-        "video/quicktime",
-        "video/webm"
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-        alert("Please upload a supported image or video.");
-        return;
-    }
-
-    if (file.size > 100 * 1024 * 1024) {
-        alert("File must be smaller than 100 MB.");
-        return;
-    }
-
-    selectedFile = file;
-
-    if (previewURL) {
-        URL.revokeObjectURL(previewURL);
-    }
-
-    previewURL = URL.createObjectURL(file);
-
-    preview.innerHTML = "";
-
-    if (file.type.startsWith("image/")) {
-
-        const img = document.createElement("img");
-        img.src = previewURL;
-        img.alt = "Uploaded image preview";
-        preview.appendChild(img);
-
-    } else {
-
-        const video = document.createElement("video");
-        video.src = previewURL;
-        video.controls = true;
-        preview.appendChild(video);
-
-    }
-
-    analyzeBtn.disabled = false;
-    result.style.display = "none";
-    document.getElementById("fileName").textContent = "";
-}
-
-analyzeBtn.addEventListener("click", () => {
-
-    if (!selectedFile) return;
-
-    document.getElementById("fileName").textContent =
-        "File Name: " + selectedFile.name;
-
-    document.getElementById("fileType").textContent =
-        "File Type: " + selectedFile.type;
-
-    document.getElementById("fileSize").textContent =
-        "File Size: " + (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB";
-
-    result.style.display = "block";
-
-    result.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest"
-    });
-
-});
-
-</script>
-
-</body>
-</html>
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )
