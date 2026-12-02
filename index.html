@@ -1,223 +1,164 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+from flask import Flask, render_template, request, jsonify
+from transformers import pipeline
+from PIL import Image
+import cv2
+import os
+import uuid
 
-html {
-    scroll-behavior: smooth;
-}
+app = Flask(__name__)
 
-body {
-    font-family: 'Inter', 'Segoe UI', sans-serif;
-    background: #080b18;
-    color: #f8fafc;
-    min-height: 100vh;
-    line-height: 1.6;
-}
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
+UPLOAD_FOLDER = "uploads"
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 24px 8%;
-    background: rgba(10, 13, 30, 0.85);
-    border-bottom: 1px solid rgba(167, 139, 250, 0.15);
-}
+# Load pretrained AI image detector
+detector = pipeline(
+    "image-classification",
+    model="umm-maybe/AI-image-detector"
+)
 
-.logo {
-    font-size: 27px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    color: #c4b5fd;
-}
+AI_LABELS = ["artificial", "fake", "ai", "generated", "synthetic"]
+REAL_LABELS = ["real", "human", "natural", "camera", "authentic"]
 
-nav a {
-    color: #cbd5e1;
-    text-decoration: none;
-    margin-left: 28px;
-    font-size: 14px;
-    transition: 0.3s;
-}
 
-nav a:hover {
-    color: #a78bfa;
-}
+def analyze_image(image):
+    predictions = detector(image)
 
-.hero {
-    text-align: center;
-    padding: 100px 20px 55px;
-}
+    ai_score = 0.0
+    recognized = False
 
-.hero h1 {
-    font-size: clamp(38px, 6vw, 65px);
-    font-weight: 800;
-    letter-spacing: -2px;
-    line-height: 1.15;
-    margin-bottom: 22px;
-}
+    for result in predictions:
+        label = result["label"].lower()
+        score = float(result["score"])
 
-.hero h1 span {
-    background: linear-gradient(90deg, #a78bfa, #60a5fa);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
+        if any(word in label for word in AI_LABELS):
+            ai_score += score
+            recognized = True
 
-.hero p {
-    max-width: 650px;
-    margin: auto;
-    color: #a5b0c7;
-    font-size: 17px;
-    line-height: 1.8;
-}
+        elif any(word in label for word in REAL_LABELS):
+            recognized = True
 
-.container {
-    max-width: 760px;
-    margin: 30px auto 70px;
-    padding: 45px 35px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(167, 139, 250, 0.22);
-    border-radius: 24px;
-    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(18px);
-    text-align: center;
-}
+    if not recognized:
+        return None
 
-.container h2 {
-    font-size: 30px;
-    margin-bottom: 12px;
-}
+    ai_score = max(0.0, min(1.0, ai_score))
 
-.upload-area {
-    margin: 30px 0;
-    padding: 48px 20px;
-    border: 2px dashed rgba(167, 139, 250, 0.55);
-    border-radius: 18px;
-    background: rgba(124, 58, 237, 0.07);
-    transition: 0.3s;
-}
+    if ai_score >= 0.5:
+        verdict = "Likely AI-Generated"
+    else:
+        verdict = "Likely Real"
 
-.upload-area:hover {
-    background: rgba(124, 58, 237, 0.13);
-    border-color: #a78bfa;
-}
-
-.upload-area h2 {
-    color: #ddd6fe;
-    font-size: 23px;
-}
-
-.upload-area p {
-    color: #a5b0c7;
-    margin: 12px 0;
-}
-
-input[type="file"] {
-    display: block;
-    margin: 22px auto;
-    max-width: 100%;
-    color: #ddd6fe;
-}
-
-button {
-    padding: 15px 34px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(110deg, #7c3aed, #4f46e5);
-    color: white;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 8px 25px rgba(124, 58, 237, 0.25);
-    transition: 0.3s;
-}
-
-button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 30px rgba(124, 58, 237, 0.4);
-}
-
-#preview {
-    max-width: 100%;
-    max-height: 320px;
-    display: none;
-    margin: 22px auto;
-    border-radius: 15px;
-    border: 1px solid #6550a0;
-}
-
-#result {
-    margin-top: 25px;
-    padding: 20px;
-    border-radius: 14px;
-    background: rgba(167, 139, 250, 0.08);
-    border: 1px solid rgba(167, 139, 250, 0.15);
-    color: #c4b5fd;
-}
-
-.features {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 22px;
-    max-width: 1050px;
-    margin: 50px auto 90px;
-    padding: 20px;
-}
-
-.feature {
-    padding: 32px 24px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(167, 139, 250, 0.16);
-    border-radius: 18px;
-    text-align: center;
-    transition: 0.3s;
-}
-
-.feature:hover {
-    transform: translateY(-6px);
-    border-color: #8b5cf6;
-}
-
-.feature h3 {
-    color: #c4b5fd;
-    font-size: 19px;
-    margin-bottom: 12px;
-}
-
-.feature p {
-    color: #a5b0c7;
-    font-size: 14px;
-}
-
-footer {
-    text-align: center;
-    padding: 35px 20px;
-    border-top: 1px solid rgba(167, 139, 250, 0.15);
-    color: #8490a8;
-    font-size: 13px;
-}
-
-@media (max-width: 600px) {
-    header {
-        flex-direction: column;
-        gap: 15px;
+    return {
+        "verdict": verdict,
+        "ai_probability": round(ai_score * 100, 2)
     }
 
-    nav a {
-        margin: 8px;
-    }
 
-    .hero {
-        padding-top: 65px;
-    }
+@app.route("/")
+def home():
+    return render_template("index.html")
 
-    .container {
-        margin: 20px;
-        padding: 25px 18px;
-    }
 
-    .features {
-        margin: 30px auto;
-    }
-}
+@app.route("/detect", methods=["POST"])
+def detect():
+
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files["file"]
+
+    if not file.filename:
+        return jsonify({"error": "Please select a file"}), 400
+
+    extension = file.filename.rsplit(".", 1)[-1].lower()
+
+    image_extensions = ["jpg", "jpeg", "png", "webp"]
+    video_extensions = ["mp4", "avi", "mov", "mkv"]
+
+    if extension not in image_extensions + video_extensions:
+        return jsonify({"error": "Unsupported file format"}), 400
+
+    filename = str(uuid.uuid4()) + "." + extension
+    filepath = os.path.join(UPLOAD_FOLDER, filename)
+    file.save(filepath)
+
+    try:
+        if extension in image_extensions:
+
+            image = Image.open(filepath).convert("RGB")
+            result = analyze_image(image)
+
+        else:
+            video = cv2.VideoCapture(filepath)
+
+            total_frames = int(
+                video.get(cv2.CAP_PROP_FRAME_COUNT)
+            )
+
+            if total_frames <= 0:
+                return jsonify({"error": "Cannot read video"}), 400
+
+            frame_results = []
+
+            # Analyze up to 8 evenly spaced frames
+            for i in range(min(8, total_frames)):
+                frame_number = int(
+                    i * total_frames / min(8, total_frames)
+                )
+
+                video.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
+                success, frame = video.read()
+
+                if success:
+                    frame = cv2.cvtColor(
+                        frame, cv2.COLOR_BGR2RGB
+                    )
+                    image = Image.fromarray(frame)
+                    frame_result = analyze_image(image)
+
+                    if frame_result:
+                        frame_results.append(
+                            frame_result["ai_probability"]
+                        )
+
+            video.release()
+
+            if not frame_results:
+                return jsonify({
+                    "error": "Could not analyze video frames"
+                }), 400
+
+            average = sum(frame_results) / len(frame_results)
+
+            if average >= 50:
+                verdict = "Likely AI-Generated"
+            else:
+                verdict = "Likely Real"
+
+            result = {
+                "verdict": verdict,
+                "ai_probability": round(average, 2),
+                "frames_analyzed": len(frame_results)
+            }
+
+        if result is None:
+            return jsonify({
+                "error": "The model returned labels that could not be interpreted. Try another file."
+            }), 422
+
+        result["warning"] = (
+            "This is an experimental estimate, not proof of authenticity."
+        )
+
+        return jsonify(result)
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        if os.path.exists(filepath):
+            os.remove(filepath)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
